@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beauty For Girl | Skincare &amp; Beauty</title>
+    <meta name="description"
+        content="Beauty For Girl — Gentle daily skincare, cushion foundation, lip tints, and everyday beauty essentials with online shopping and parcel tracking.">
+    <meta name="theme-color" content="#fcf8f7">
+    <meta property="og:title" content="Beauty For Girl | Skincare &amp; Beauty">
+    <meta property="og:description"
+        content="Discover gentle, dermatologist-inspired skincare and daily beauty essentials crafted to nourish your natural glow.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23b87c84'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='bold' fill='%23fffbfa'%3EB%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="mainstlye.css">
+</head>
+
+<body>
+    <nav>
+        <div class="container">
+            <div class="nav-con">
+                <div class="Beautyforgirl"><a href="#home">Beauty For Girl</a></div>
+                <ul class="menu">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#products">Products</a></li>
+                    <li><a href="#tracking" id="nav-tracking-link">Track Order</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+                <div class="nav-actions">
+                    <button type="button" id="nav-orders-btn" class="nav-action-btn"
+                        aria-label="Open order status window">
+                        <span class="nav-btn-icon" aria-hidden="true">📦</span>
+                        <span>Track Status</span>
+                        <span id="nav-orders-count" class="nav-badge hidden">0</span>
+                    </button>
+                    <button type="button" id="nav-auth-btn" class="nav-action-btn">
+                        <span class="nav-btn-icon" aria-hidden="true">👤</span>
+                        <span id="nav-auth-label">Sign In</span>
+                    </button>
+                    <button type="button" id="nav-cart-btn" class="nav-action-btn nav-cart-btn"
+                        aria-label="Open shopping cart">
+                        <span class="nav-btn-icon" aria-hidden="true">🛍️</span>
+                        <span>Cart</span>
+                        <span id="nav-cart-count" class="nav-badge">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <section id="home" class="maincontent">
+        <div class="container">
+            <div class="maincontent-con">
+                <div class="maincontent-info">
+                    <span class="badge">Gentle &bull; Radiant &bull; Everyday Care</span>
+                    <h3>Your Everyday Beauty &amp; Skincare Destination</h3>
+                    <p>Discover gentle, dermatologist-inspired skincare and daily beauty essentials crafted to nourish
+                        your natural glow. From hydrating serums to soothing creams, care for your skin effortlessly
+                        every day.</p>
+                    <a href="#products" class="maincontent-btn">Explore Collection</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="about-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Why Choose Beauty For Girl</h2>
+                <p>Thoughtfully formulated products designed for soft, healthy, and confident skin.</p>
+            </div>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>Natural Extracts</h4>
+                    <p>Enriched with botanical ingredients that calm, hydrate, and protect sensitive skin.</p>
+                </div>
+                <div class="feature-card">
+                    <h4>Daily Routine Friendly</h4>
+                    <p>Lightweight textures made to layer smoothly under sunscreen and everyday makeup.</p>
+                </div>
+                <div class="feature-card">
+                    <h4>Cruelty-Free Care</h4>
+                    <p>Clean beauty formulas crafted without harsh parabens, sulfates, or artificial dyes.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="products" class="products-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Our Beauty Collection</h2>
+                <p>Curated skincare and makeup essentials crafted for a soft, luminous everyday look.</p>
+            </div>
+
+            <div class="category-tabs" role="tablist" aria-label="Product categories">
+                <button class="tab-btn active" type="button" data-category="all">All Collection</button>
+                <button class="tab-btn" type="button" data-category="skincare">Skincare</button>
+                <button class="tab-btn" type="button" data-category="face">Face &amp; Base Makeup</button>
+                <button class="tab-btn" type="button" data-category="eye">Eye &amp; Brow</button>
+                <button class="tab-btn" type="button" data-category="lip">Lip Care &amp; Lip Makeup</button>
+            </div>
+
+            <div id="catalog-container" class="catalog-container"></div>
+        </div>
+    </section>
+
+    <footer id="contact" class="site-footer">
+        <div class="container">
+            <div class="footer-con">
+                <div>
+                    <h4>Beauty For Girl</h4>
+                    <p>Your trusted partner for gentle daily skincare &amp; natural beauty.</p>
+                </div>
+                <div class="footer-contact">
+                    <p>Email: hello@beautyforgirl.com</p>
+                    <p>Open Daily: 09:00 &ndash; 20:00</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Beauty For Girl. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <div id="drawer-backdrop" class="backdrop hidden" aria-hidden="true"></div>
+
+    <!-- Shopping Cart Drawer -->
+    <aside id="cart-drawer" class="cart-drawer" aria-label="Shopping Cart" aria-hidden="true">
+        <div class="drawer-header">
+            <div>
+                <h3>Your Beauty Bag</h3>
+                <p id="cart-item-summary" class="drawer-subtitle">0 items</p>
+            </div>
+            <button type="button" id="close-cart-btn" class="icon-close-btn" aria-label="Close cart">&times;</button>
+        </div>
+
+        <div id="shipping-progress-box" class="shipping-progress-box">
+            <p id="shipping-progress-text">Add ฿1,000 more for Free Standard Shipping</p>
+            <div class="shipping-progress-track">
+                <div id="shipping-progress-fill" class="shipping-progress-fill"></div>
+            </div>
+        </div>
+
+        <div id="cart-items-container" class="drawer-body"></div>
+
+        <div class="drawer-footer">
+            <div class="cart-totals">
+                <div class="cart-total-row">
+                    <span>Subtotal</span>
+                    <span id="cart-subtotal">฿0</span>
+                </div>
+                <div class="cart-total-row">
+                    <span>Estimated Shipping</span>
+                    <span id="cart-shipping">฿0</span>
+                </div>
+                <div class="cart-total-row grand-total">
+                    <span>Total</span>
+                    <span id="cart-total">฿0</span>
+                </div>
+            </div>
+            <div class="drawer-actions">
+                <button type="button" id="clear-cart-btn" class="btn-secondary">Clear</button>
+                <button type="button" id="checkout-btn" class="btn-primary">Proceed to Checkout</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Auth / Account Modal -->
+    <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-card modal-card-sm">
+            <button type="button" class="icon-close-btn modal-close" data-close-modal="auth-modal"
+                aria-label="Close modal">&times;</button>
+
+            <div id="auth-guest-view">
+                <div class="modal-header">
+                    <span class="modal-kicker">Member Access</span>
+                    <h3 id="auth-modal-title">Welcome Back</h3>
+                    <p id="auth-modal-subtitle">Sign in or create an account to place orders and track shipping.</p>
+                </div>
+
+                <div class="modal-tabs" role="tablist">
+                    <button type="button" class="modal-tab active" data-auth-tab="login">Sign In</button>
+                    <button type="button" class="modal-tab" data-auth-tab="register">Create Account</button>
+                </div>
+
+                <div id="auth-error-msg" class="form-alert hidden" role="alert"></div>
+
+                <!-- Sign In Form -->
+                <form id="login-form" class="modal-form">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" required placeholder="you@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" required minlength="6" placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn-primary btn-full">Sign In</button>
+                    <button type="button" id="fill-demo-btn" class="btn-link">Use Demo Account
+                        (demo@beautyforgirl.com)</button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="register-form" class="modal-form hidden">
+                    <div class="form-group">
+                        <label for="reg-name">Full Name</label>
+                        <input type="text" id="reg-name" required placeholder="Nicha S.">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Email</label>
+                        <input type="email" id="reg-email" required placeholder="you@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-phone">Phone Number</label>
+                        <input type="tel" id="reg-phone" required placeholder="081-234-5678">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-address">Default Shipping Address</label>
+                        <textarea id="reg-address" rows="2" required
+                            placeholder="House no., Street, District, Province, Postal Code"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Password (min 6 characters)</label>
+                        <input type="password" id="reg-password" required minlength="6" placeholder="Create password">
+                    </div>
+                    <button type="submit" class="btn-primary btn-full">Create Account</button>
+                </form>
+            </div>
+
+            <div id="auth-profile-view" class="hidden">
+                <div class="modal-header">
+                    <span class="modal-kicker">Signed In Member</span>
+                    <h3 id="profile-name-display">Member</h3>
+                    <p id="profile-email-display"></p>
+                </div>
+                <form id="profile-form" class="modal-form">
+                    <div class="form-group">
+                        <label for="profile-phone">Phone Number</label>
+                        <input type="tel" id="profile-phone" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-address">Saved Shipping Address</label>
+                        <textarea id="profile-address" rows="3" required></textarea>
+                    </div>
+                    <div class="modal-actions-split">
+                        <button type="submit" class="btn-primary">Save Profile</button>
+                        <button type="button" id="logout-btn" class="btn-secondary">Sign Out</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="modal hidden" role="dialog" aria-modal="true"
+        aria-labelledby="checkout-modal-title">
+        <div class="modal-card modal-card-lg">
+            <button type="button" class="icon-close-btn modal-close" data-close-modal="checkout-modal"
+                aria-label="Close modal">&times;</button>
+
+            <div class="modal-header">
+                <span class="modal-kicker">Secure Checkout</span>
+                <h3 id="checkout-modal-title">Complete Your Order</h3>
+                <p>Confirm your shipping address, select a courier, and choose your payment method.</p>
+            </div>
+
+            <div id="checkout-error-msg" class="form-alert hidden" role="alert"></div>
+
+            <form id="checkout-form" class="checkout-layout">
+                <div class="checkout-fields">
+                    <div class="checkout-block">
+                        <h4>1. Shipping Details</h4>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="co-name">Recipient Name</label>
+                                <input type="text" id="co-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="co-phone">Phone Number</label>
+                                <input type="tel" id="co-phone" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="co-address">Shipping Address</label>
+                            <textarea id="co-address" rows="2" required
+                                placeholder="House no., Street, Sub-district, District, Province, Postal Code"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="checkout-block">
+                        <h4>2. Shipping Carrier</h4>
+                        <div class="option-cards">
+                            <label class="option-card">
+                                <input type="radio" name="carrier" value="flash" checked>
+                                <div class="option-card-body">
+                                    <strong>Flash Express (Standard)</strong>
+                                    <span>2–3 business days • Free over ฿1,000</span>
+                                </div>
+                                <span class="option-price" data-carrier-fee="flash">฿50</span>
+                            </label>
+                            <label class="option-card">
+                                <input type="radio" name="carrier" value="kerry">
+                                <div class="option-card-body">
+                                    <strong>Kerry Express (Next-Day)</strong>
+                                    <span>1–2 business days • Priority dispatch</span>
+                                </div>
+                                <span class="option-price" data-carrier-fee="kerry">฿90</span>
+                            </label>
+                            <label class="option-card">
+                                <input type="radio" name="carrier" value="ems">
+                                <div class="option-card-body">
+                                    <strong>Thailand Post EMS</strong>
+                                    <span>2–4 business days • Free over ฿1,000</span>
+                                </div>
+                                <span class="option-price" data-carrier-fee="ems">฿60</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="checkout-block">
+                        <h4>3. Payment Method</h4>
+                        <div class="option-cards">
+                            <label class="option-card">
+                                <input type="radio" name="payment" value="promptpay" checked>
+                                <div class="option-card-body">
+                                    <strong>PromptPay QR</strong>
+                                    <span>Instant verification &amp; zero fee</span>
+                                </div>
+                            </label>
+                            <label class="option-card">
+                                <input type="radio" name="payment" value="card">
+                                <div class="option-card-body">
+                                    <strong>Credit / Debit Card</strong>
+                                    <span>Visa, Mastercard, JCB</span>
+                                </div>
+                            </label>
+                            <label class="option-card">
+                                <input type="radio" name="payment" value="cod">
+                                <div class="option-card-body">
+                                    <strong>Cash on Delivery (COD)</strong>
+                                    <span>Pay courier upon parcel arrival</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="payment-promptpay-box" class="payment-subbox promptpay-preview-box">
+                            <div id="checkout-qr-code" class="qr-box-frame" aria-label="PromptPay QR Code Preview">
+                            </div>
+                            <div class="promptpay-preview-info">
+                                <span class="promptpay-badge">Thai QR PromptPay</span>
+                                <strong>Beauty For Girl Co., Ltd.</strong>
+                                <p class="promptpay-id-line">PromptPay ID: <code>089-456-7890</code></p>
+                                <p>Amount to pay: <strong id="qr-amount-label">฿0</strong></p>
+                                <p class="promptpay-hint">Scan now or confirm in the QR Payment window after placing
+                                    your order.</p>
+                            </div>
+                        </div>
+
+                        <div id="payment-card-box" class="payment-subbox hidden">
+                            <div class="form-group">
+                                <label for="co-card-number">Card Number</label>
+                                <input type="text" id="co-card-number" placeholder="4532 •••• •••• 8910" maxlength="19">
+                            </div>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="co-card-exp">Expiry (MM/YY)</label>
+                                    <input type="text" id="co-card-exp" placeholder="12/28" maxlength="5">
+                                </div>
+                                <div class="form-group">
+                                    <label for="co-card-cvv">CVV</label>
+                                    <input type="password" id="co-card-cvv" placeholder="123" maxlength="4">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkout-summary">
+                    <h4>Order Summary</h4>
+                    <div id="checkout-items-list" class="checkout-items-list"></div>
+                    <div class="cart-totals">
+                        <div class="cart-total-row">
+                            <span>Subtotal</span>
+                            <span id="co-subtotal">฿0</span>
+                        </div>
+                        <div class="cart-total-row">
+                            <span>Shipping</span>
+                            <span id="co-shipping">฿0</span>
+                        </div>
+                        <div class="cart-total-row grand-total">
+                            <span>Grand Total</span>
+                            <span id="co-total">฿0</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary btn-full">Place Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order & Shipping Status Modal (Separate Window) -->
+    <div id="tracking-modal" class="modal hidden" role="dialog" aria-modal="true"
+        aria-labelledby="tracking-modal-title">
+        <div class="modal-card modal-card-xl">
+            <button type="button" class="icon-close-btn modal-close" data-close-modal="tracking-modal"
+                aria-label="Close order status window">&times;</button>
+
+            <div class="modal-header">
+                <span class="modal-kicker">Real-Time Parcel Tracking</span>
+                <h3 id="tracking-modal-title">Order &amp; Shipping Status</h3>
+                <p>Track your parcel with Order ID or Tracking Number, inspect carrier logs, or open your official
+                    receipt.</p>
+            </div>
+
+            <div class="tracking-toolbar tracking-toolbar-modal">
+                <form id="tracking-search-form" class="tracking-search-form">
+                    <input type="text" id="tracking-search-input"
+                        placeholder="Enter Order ID (e.g. BFG-...) or Tracking No. (e.g. TH-...)"
+                        aria-label="Search Order ID or Tracking Number">
+                    <button type="submit" class="btn-primary">Track Parcel</button>
+                    <button type="button" id="tracking-clear-btn" class="btn-secondary hidden">Show All</button>
+                </form>
+                <div id="tracking-user-note" class="tracking-user-note"></div>
+            </div>
+
+            <div id="orders-list" class="orders-list"></div>
+        </div>
+    </div>
+
+    <!-- PromptPay QR Payment Modal -->
+    <div id="qr-payment-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+        <div class="modal-card modal-card-sm qr-payment-card">
+            <button type="button" class="icon-close-btn modal-close" data-close-modal="qr-payment-modal"
+                aria-label="Close QR payment window">&times;</button>
+
+            <div class="modal-header qr-modal-header">
+                <span class="modal-kicker">Thai QR Payment</span>
+                <h3 id="qr-modal-title">Scan PromptPay QR</h3>
+                <p>Order <strong id="qr-pay-order-id">BFG-...</strong></p>
+            </div>
+
+            <div class="qr-slip-card">
+                <div class="qr-slip-banner">PROMPTPAY QR PAYMENT</div>
+                <div id="qr-payment-code" class="qr-payment-code-box"></div>
+                <div class="qr-slip-amount">
+                    <span>Total Amount</span>
+                    <strong id="qr-pay-amount">฿0</strong>
+                </div>
+                <div class="qr-slip-meta">
+                    <div><span>Account Name</span><strong>Beauty For Girl Co., Ltd.</strong></div>
+                    <div><span>PromptPay ID</span><code>089-456-7890</code></div>
+                    <div><span>Expires in</span><strong id="qr-pay-timer">15:00</strong></div>
+                </div>
+            </div>
+
+            <div class="qr-modal-actions">
+                <button type="button" id="qr-confirm-paid-btn" class="btn-primary btn-full">Confirm Payment &amp; View
+                    Receipt</button>
+                <div class="qr-modal-secondary-actions">
+                    <button type="button" id="qr-download-btn" class="btn-secondary btn-sm">Download QR</button>
+                    <button type="button" id="qr-pay-later-btn" class="btn-secondary btn-sm">Pay Later / Track
+                        Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Receipt Modal -->
+    <div id="receipt-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+        <div class="modal-card modal-card-md receipt-modal-card">
+            <button type="button" class="icon-close-btn modal-close no-print" data-close-modal="receipt-modal"
+                aria-label="Close receipt">&times;</button>
+
+            <div id="receipt-printable" class="receipt-sheet">
+                <div class="receipt-brand-header">
+                    <div>
+                        <span class="receipt-kicker">Official Receipt / ใบเสร็จรับเงิน</span>
+                        <h3 id="receipt-modal-title">Beauty For Girl</h3>
+                        <p>Skincare &amp; Everyday Beauty • hello@beautyforgirl.com</p>
+                    </div>
+                    <div class="receipt-status-wrap">
+                        <span id="receipt-payment-badge" class="status-pill status-delivered">Paid</span>
+                    </div>
+                </div>
+
+                <div class="receipt-meta-grid">
+                    <div>
+                        <span>Receipt No.</span>
+                        <strong id="receipt-number">RCP-...</strong>
+                    </div>
+                    <div>
+                        <span>Order ID</span>
+                        <strong id="receipt-order-id">BFG-...</strong>
+                    </div>
+                    <div>
+                        <span>Date &amp; Time</span>
+                        <strong id="receipt-date">-</strong>
+                    </div>
+                    <div>
+                        <span>Tracking No.</span>
+                        <strong id="receipt-tracking">-</strong>
+                    </div>
+                </div>
+
+                <div class="receipt-customer-box">
+                    <div>
+                        <span class="receipt-box-label">Billed &amp; Shipped To</span>
+                        <strong id="receipt-customer-name">-</strong>
+                        <p id="receipt-customer-phone">-</p>
+                        <p id="receipt-customer-address">-</p>
+                    </div>
+                    <div>
+                        <span class="receipt-box-label">Payment &amp; Delivery</span>
+                        <p id="receipt-payment-method">-</p>
+                        <p id="receipt-carrier-name">-</p>
+                        <p id="receipt-paid-at"></p>
+                    </div>
+                </div>
+
+                <div class="receipt-table-wrap">
+                    <table class="receipt-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-right">Price</th>
+                                <th class="text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="receipt-items-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="receipt-totals-box">
+                    <div class="receipt-total-row">
+                        <span>Subtotal</span>
+                        <span id="receipt-subtotal">฿0</span>
+                    </div>
+                    <div class="receipt-total-row">
+                        <span>Shipping Fee</span>
+                        <span id="receipt-shipping">฿0</span>
+                    </div>
+                    <div class="receipt-total-row receipt-grand-total">
+                        <span>Grand Total</span>
+                        <span id="receipt-total">฿0</span>
+                    </div>
+                </div>
+
+                <div class="receipt-footer-note">
+                    <p>Thank you for shopping with Beauty For Girl. Keep this receipt for order inquiries and returns.
+                    </p>
+                </div>
+            </div>
+
+            <div class="receipt-actions no-print">
+                <button type="button" id="receipt-print-btn" class="btn-primary">Print / Save Receipt</button>
+                <button type="button" id="receipt-track-btn" class="btn-secondary">View Order Status</button>
+                <button type="button" class="btn-secondary" data-close-modal="receipt-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="product-view-modal" class="modal hidden" role="dialog" aria-modal="true"
+        aria-labelledby="product-view-title">
+        <div class="modal-card modal-card-md product-view-card">
+            <button type="button" class="icon-close-btn modal-close" data-close-modal="product-view-modal"
+                aria-label="Close product details">&times;</button>
+            <div class="modal-header">
+                <span class="modal-kicker">Currently Viewing</span>
+                <h3 id="product-view-title"></h3>
+            </div>
+            <div class="product-view-layout">
+                <div class="product-view-gallery">
+                    <div id="product-view-gallery-track" class="product-gallery-track"
+                        aria-label="Product images"></div>
+                    <div id="product-view-gallery-controls" class="product-gallery-controls">
+                        <button type="button" id="product-view-prev-btn" class="product-gallery-arrow"
+                            aria-label="Previous product image">‹</button>
+                        <button type="button" id="product-view-next-btn" class="product-gallery-arrow"
+                            aria-label="Next product image">›</button>
+                    </div>
+                    <div id="product-view-gallery-dots" class="product-gallery-dots"></div>
+                </div>
+                <div class="product-view-details">
+                    <p id="product-view-description"></p>
+                    <p id="product-view-net-content" class="product-net-content"></p>
+                    <p id="product-view-stock" class="product-stock"></p>
+                    <p id="product-view-shade" class="product-view-shade hidden"></p>
+                    <div id="product-view-shade-selector" class="product-view-shade-selector hidden">
+                        <span>Choose a shade</span>
+                        <div id="product-view-shade-options" class="shade-pills"></div>
+                    </div>
+                    <strong id="product-view-price" class="product-price"></strong>
+                    <button type="button" id="product-view-add-btn" class="btn-primary btn-full">
+                        Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
