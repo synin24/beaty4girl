@@ -1367,7 +1367,6 @@ window.addEventListener("bfg:inventory-updated", () => {
 
 (() => {
     "use strict";
-
     const STORAGE_KEYS = {
         USERS: "bfg_users_v1",
         SESSION: "bfg_session_v1",
@@ -2337,7 +2336,8 @@ window.addEventListener("bfg:inventory-updated", () => {
         if (!msg) {
             box.textContent = "";
             box.classList.add("hidden");
-        } else {
+        }
+         else {
             box.textContent = msg;
             box.classList.remove("hidden");
         }
@@ -2429,7 +2429,7 @@ window.addEventListener("bfg:inventory-updated", () => {
     function handleCheckoutSubmit(e) {
         e.preventDefault();
         showCheckoutError("");
-
+        
         const user = getCurrentUser();
         if (!user) {
             openAuthModal("Your session expired. Please sign in again.");
@@ -2540,26 +2540,25 @@ window.addEventListener("bfg:inventory-updated", () => {
             openQrPaymentModal(newOrder.orderId);
             showToast(`Order ${newOrder.orderId} created! Scan PromptPay QR to pay.`, "info");
         } else {
-
             openReceiptModal(newOrder.orderId);
-            
             showToast(`Order ${newOrder.orderId} placed! Tracking: ${newOrder.trackingNumber}`, "success");
-         if (typeof completeOrderAndSync === 'function') {
-    completeOrderAndSync({
-      orderId: newOrder.orderId,
-      order: newOrder,
-      user,
-      cartItems: cart,
-      shipping: {
-        recipientName,
-        phone,
-        address,
-        carrier: carrier.name || carrier.id,
-        trackingNumber: newOrder.trackingNumber,
-        paymentMethod: newOrder.paymentMethod
-      }
-    }).catch(err => console.warn('completeOrderAndSync error:', err));
-  }
+            if (typeof completeOrderAndSync === 'function') {
+                completeOrderAndSync({
+                    orderId: newOrder.orderId,
+                    order: newOrder,
+                    user,
+                    cartItems: cart,
+                    shipping: {
+                        recipientName,
+                        phone,
+                        address,
+                        carrier: carrier.name || carrier.id,
+                        trackingNumber: newOrder.trackingNumber,
+                        paymentMethod: newOrder.paymentMethod
+                    }
+                }).catch(err => console.warn('completeOrderAndSync error:', err));
+            }
+        }
     }
 
     // --- Orders & Shipping Tracking System ---
@@ -3185,6 +3184,7 @@ window.addEventListener("bfg:inventory-updated", () => {
         }
     });
 })();
+
 window.fetchProductsFromSheet = async function fetchProductsFromSheet() {
   if (!window.SHEET_API_URL && typeof SHEET_API_URL === 'undefined') {
     throw new Error('SHEET_API_URL is missing');
@@ -3193,7 +3193,6 @@ window.fetchProductsFromSheet = async function fetchProductsFromSheet() {
   const res = await fetch(`${url}?action=products`, { method: 'GET' });
   return res.json();
 };
-
 window.syncProductsToSheet = async function syncProductsToSheet(customProducts) {
   const url = typeof SHEET_API_URL !== 'undefined' ? SHEET_API_URL : window.SHEET_API_URL;
   const token = typeof SYNC_TOKEN !== 'undefined' ? SYNC_TOKEN : window.SYNC_TOKEN;
