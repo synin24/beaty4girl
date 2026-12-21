@@ -1,4 +1,4 @@
-const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzGqDzfPkSYyEoXEt7K-F5_fA9Q6tOEUdBnkRUpLFB3lTrk_vnE5B34fkHZ7_OlC0oV2g/exec';
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbz_lxYzpVeTAedbT1K6UqY7I0iLCnAvBP_W_2Nen27hFevQh_qc1gKwLh7pEtbFQrbcIA/exec';
         const SYNC_TOKEN = 'CHANGE_THIS_TOKEN_123'; 
 (() => {
     
@@ -2228,6 +2228,13 @@ window.addEventListener("bfg:inventory-updated", () => {
         closeModal("auth-modal");
         showToast(`Signed in as ${user.name}`, "success");
 
+         const authUser = typeof getCurrentUser === 'function' ? getCurrentUser() : user;
+        if (authUser && typeof syncUserToSheet === 'function') {
+            syncUserToSheet({
+              ...authUser,
+               fullName: authUser.fullName || authUser.name || ''
+           }).catch(err => console.warn('syncUserToSheet error:', err));
+        }
         if (pendingCheckoutAfterAuth) {
             pendingCheckoutAfterAuth = false;
             openCheckoutModal();
@@ -2533,9 +2540,26 @@ window.addEventListener("bfg:inventory-updated", () => {
             openQrPaymentModal(newOrder.orderId);
             showToast(`Order ${newOrder.orderId} created! Scan PromptPay QR to pay.`, "info");
         } else {
+
             openReceiptModal(newOrder.orderId);
+            
             showToast(`Order ${newOrder.orderId} placed! Tracking: ${newOrder.trackingNumber}`, "success");
-        }
+         if (typeof completeOrderAndSync === 'function') {
+    completeOrderAndSync({
+      orderId: newOrder.orderId,
+      order: newOrder,
+      user,
+      cartItems: cart,
+      shipping: {
+        recipientName,
+        phone,
+        address,
+        carrier: carrier.name || carrier.id,
+        trackingNumber: newOrder.trackingNumber,
+        paymentMethod: newOrder.paymentMethod
+      }
+    }).catch(err => console.warn('completeOrderAndSync error:', err));
+  }
     }
 
     // --- Orders & Shipping Tracking System ---
