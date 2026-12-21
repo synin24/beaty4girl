@@ -1,6 +1,7 @@
 const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbySTOnoKnkEWTZ_NEM6qbDfb_IkCnr9c1_-fsK0uXvdnIISI4Mao5ekimEYiQMJsDftDA/exec';
         const SYNC_TOKEN = 'CHANGE_THIS_TOKEN_123'; 
 (() => {
+    
     "use strict";
 
     // --- Thai PromptPay EMVCo QR Payload Builder ---
@@ -3160,3 +3161,43 @@ window.addEventListener("bfg:inventory-updated", () => {
         }
     });
 })();
+window.fetchProductsFromSheet = async function fetchProductsFromSheet() {
+  if (!window.SHEET_API_URL && typeof SHEET_API_URL === 'undefined') {
+    throw new Error('SHEET_API_URL is missing');
+  }
+  const url = typeof SHEET_API_URL !== 'undefined' ? SHEET_API_URL : window.SHEET_API_URL;
+  const res = await fetch(`${url}?action=products`, { method: 'GET' });
+  return res.json();
+};
+
+window.syncProductsToSheet = async function syncProductsToSheet(customProducts) {
+  const url = typeof SHEET_API_URL !== 'undefined' ? SHEET_API_URL : window.SHEET_API_URL;
+  const token = typeof SYNC_TOKEN !== 'undefined' ? SYNC_TOKEN : window.SYNC_TOKEN;
+
+  let list = Array.isArray(customProducts) ? customProducts : [];
+  if (list.length === 0 && typeof PRODUCT_CATEGORIES !== 'undefined') {
+    list = PRODUCT_CATEGORIES.flatMap((cat) =>
+      (cat.items || []).map((item, idx) => ({
+        id: item.id || `${cat.id || 'cat'}-${idx + 1}`,
+        name: item.name || '',
+        category: cat.name || cat.id || '',
+        price: Number(item.price || 0),
+        stock: Number(item.stock ?? 20),
+        netContent: item.netContent || '',
+        description: item.description || '',
+        images: Array.isArray(item.images) ? item.images : []
+      }))
+    );
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      token: token,
+      action: 'syncProducts',
+      products: list
+    })
+  });
+  return res.json();
+};
