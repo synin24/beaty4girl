@@ -1,4 +1,4 @@
-const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbySTOnoKnkEWTZ_NEM6qbDfb_IkCnr9c1_-fsK0uXvdnIISI4Mao5ekimEYiQMJsDftDA/exec';
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxKtF3YQYIn_9S4wnBiutGRDYhDqNk2IMYuwS_75AaHMJeCxVEQgA9gVXdaOhOJXOHUyw/exec';
         const SYNC_TOKEN = 'CHANGE_THIS_TOKEN_123'; 
 (() => {
     
