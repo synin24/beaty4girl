@@ -1,3 +1,5 @@
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbySTOnoKnkEWTZ_NEM6qbDfb_IkCnr9c1_-fsK0uXvdnIISI4Mao5ekimEYiQMJsDftDA/exec';
+        const SYNC_TOKEN = 'CHANGE_THIS_TOKEN_123'; 
 (() => {
     "use strict";
 
