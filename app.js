@@ -1376,6 +1376,14 @@ window.addEventListener("bfg:inventory-updated", () => {
 
     const FREE_SHIPPING_THRESHOLD = 1000;
     const STORE_PROMPTPAY_ID = "0894567890";
+    const SHIPPING_AUTO_STEP_INTERVAL_MS = 20000;
+    const SHIPPING_SIMULATED_EVENT_OFFSETS_MS = [
+        0,
+        30 * 60 * 1000,
+        6 * 60 * 60 * 1000,
+        24 * 60 * 60 * 1000,
+        48 * 60 * 60 * 1000
+    ];
 
     const CARRIERS = {
         flash: {
@@ -1481,12 +1489,14 @@ window.addEventListener("bfg:inventory-updated", () => {
     function formatDateTime(isoString) {
         try {
             const d = new Date(isoString);
+            if (!Number.isFinite(d.getTime())) return isoString;
             return d.toLocaleString("en-GB", {
                 day: "2-digit",
                 month: "short",
                 year: "numeric",
                 hour: "2-digit",
-                minute: "2-digit"
+                minute: "2-digit",
+                timeZone: "Asia/Bangkok"
             });
         } catch {
             return isoString;
@@ -1600,6 +1610,7 @@ window.addEventListener("bfg:inventory-updated", () => {
                 createdAt: t0,
                 statusIndex: 2,
                 cancelled: false,
+                autoProgressAt: new Date().toISOString(),
                 lastUpdatedAt: t2,
                 events: []
             };
@@ -2478,6 +2489,7 @@ window.addEventListener("bfg:inventory-updated", () => {
             shippingFee,
             total,
             createdAt: nowIso,
+            autoProgressAt: nowIso,
             statusIndex: 0,
             cancelled: false,
             stockDeducted: true,
@@ -2528,31 +2540,9 @@ window.addEventListener("bfg:inventory-updated", () => {
         return readJson(STORAGE_KEYS.ORDERS, []);
     }
 
-    function advanceOrderStatus(orderId, silent = false) {
-        const orders = getOrders();
-        const order = orders.find((o) => o.orderId === orderId);
-        if (!order || order.cancelled || order.statusIndex >= SHIPPING_STEPS.length - 1) return false;
-
-        const nextIdx = order.statusIndex + 1;
-        const step = SHIPPING_STEPS[nextIdx];
-        const nowIso = new Date().toISOString();
-
-        order.statusIndex = nextIdx;
-        order.lastUpdatedAt = nowIso;
-        order.events.push({
-            stepIndex: nextIdx,
-            title: step.label,
-            location: step.location,
-            detail: step.getDetail(order),
-            timestamp: nowIso
-        });
-
-        writeJson(STORAGE_KEYS.ORDERS, orders);
-        renderOrdersSection();
-        if (!silent) {
-            showToast(`${order.orderId} updated: ${step.label}`, "info");
-        }
-        return true;
+    function getSimulatedShippingTimestamp(order, stepIndex) {
+        const createdAtMs = new Date(order.createdAt).getTime();
+        return new Date(createdAtMs + SHIPPING_SIMULATED_EVENT_OFFSETS_MS[stepIndex]).toISOString();
     }
 
     function cancelOrder(orderId) {
@@ -2563,6 +2553,7 @@ window.addEventListener("bfg:inventory-updated", () => {
         const nowIso = new Date().toISOString();
         order.cancelled = true;
         order.lastUpdatedAt = nowIso;
+        order.autoProgressAt = nowIso;
         order.events.push({
             stepIndex: -1,
             title: "Order Cancelled",
@@ -2766,16 +2757,6 @@ window.addEventListener("bfg:inventory-updated", () => {
         receiptBtn.textContent = "View Receipt";
         receiptBtn.addEventListener("click", () => openReceiptModal(order.orderId));
         cardFooter.appendChild(receiptBtn);
-
-        if (!order.cancelled && order.statusIndex < SHIPPING_STEPS.length - 1) {
-            const nextStep = SHIPPING_STEPS[order.statusIndex + 1];
-            const advanceBtn = document.createElement("button");
-            advanceBtn.type = "button";
-            advanceBtn.className = "btn-secondary btn-sm";
-            advanceBtn.textContent = `Simulate Next Step: ${nextStep.label} →`;
-            advanceBtn.addEventListener("click", () => advanceOrderStatus(order.orderId, false));
-            cardFooter.appendChild(advanceBtn);
-        }
 
         if (!order.cancelled && order.statusIndex <= 1) {
             const cancelBtn = document.createElement("button");
@@ -3011,38 +2992,58 @@ window.addEventListener("bfg:inventory-updated", () => {
         });
     }
 
-    // Gentle real-time shipping simulation: advances active orders every ~20 seconds
-    function startShippingAutoProgress() {
-        setInterval(() => {
-            const orders = getOrders();
-            const now = Date.now();
-            let changed = false;
+    function updateDueShippingStatuses() {
+        const orders = getOrders();
+        const now = Date.now();
+        let changed = false;
 
-            orders.forEach((order) => {
-                if (order.cancelled || order.statusIndex >= SHIPPING_STEPS.length - 1) return;
-                const lastMs = new Date(order.lastUpdatedAt || order.createdAt).getTime();
-                if (now - lastMs >= 20000) {
-                    const nextIdx = order.statusIndex + 1;
-                    const step = SHIPPING_STEPS[nextIdx];
-                    const nowIso = new Date().toISOString();
-                    order.statusIndex = nextIdx;
-                    order.lastUpdatedAt = nowIso;
-                    order.events.push({
-                        stepIndex: nextIdx,
-                        title: step.label,
-                        location: step.location,
-                        detail: step.getDetail(order),
-                        timestamp: nowIso
-                    });
-                    changed = true;
-                }
-            });
+        orders.forEach((order) => {
+            if (order.cancelled || order.statusIndex >= SHIPPING_STEPS.length - 1) return;
 
-            if (changed) {
-                writeJson(STORAGE_KEYS.ORDERS, orders);
-                renderOrdersSection();
+            let lastMs = new Date(order.autoProgressAt).getTime();
+            if (!Number.isFinite(lastMs)) {
+                order.autoProgressAt = new Date(now).toISOString();
+                changed = true;
+                return;
             }
-        }, 5000);
+
+            while (
+                order.statusIndex < SHIPPING_STEPS.length - 1 &&
+                now - lastMs >= SHIPPING_AUTO_STEP_INTERVAL_MS
+            ) {
+                order.statusIndex += 1;
+                lastMs += SHIPPING_AUTO_STEP_INTERVAL_MS;
+                const step = SHIPPING_STEPS[order.statusIndex];
+                const timestamp = getSimulatedShippingTimestamp(order, order.statusIndex);
+                order.autoProgressAt = new Date(lastMs).toISOString();
+                order.lastUpdatedAt = timestamp;
+                order.events.push({
+                    stepIndex: order.statusIndex,
+                    title: step.label,
+                    location: step.location,
+                    detail: step.getDetail(order),
+                    timestamp
+                });
+                changed = true;
+            }
+        });
+
+        if (changed) {
+            writeJson(STORAGE_KEYS.ORDERS, orders);
+            renderOrdersSection();
+        }
+    }
+
+    // Simulate each shipment step every 20 seconds and catch up after the page is inactive.
+    function startShippingAutoProgress() {
+        updateDueShippingStatuses();
+        setInterval(updateDueShippingStatuses, SHIPPING_AUTO_STEP_INTERVAL_MS);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") updateDueShippingStatuses();
+        });
+        window.addEventListener("storage", (event) => {
+            if (event.key === STORAGE_KEYS.ORDERS) renderOrdersSection();
+        });
     }
 
     // --- Wire Events ---
