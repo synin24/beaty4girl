@@ -53,7 +53,7 @@ async function syncInventoryToSheet1() {
 async function syncUserToSheet(user) {
   if (!user) return;
   const phoneText = user.phone ? `'${String(user.phone).replace(/^'+/, '')}` : '';
-  await postToSheet('users', [
+  await postToSheet('user', [
     {
       userId: String(user.userId || user.id || ''),
       username: String(user.username || user.name || ''),
@@ -77,7 +77,7 @@ async function completeOrderAndSync({ orderId, order, user, cartItems, shipping 
 
   await Promise.all([
     syncInventoryToSheet1(),
-    postToSheet('orders', [
+    postToSheet('order', [
       {
         orderId: cleanOrderId,
         userId: String(user?.userId || user?.id || ''),
@@ -96,7 +96,7 @@ async function completeOrderAndSync({ orderId, order, user, cartItems, shipping 
         createdAt: String(orderData.createdAt || new Date().toISOString())
       }
     ]),
-    postToSheet('shipments', [
+    postToSheet('shipment', [
       {
         orderId: cleanOrderId,
         userId: String(user?.userId || user?.id || ''),
