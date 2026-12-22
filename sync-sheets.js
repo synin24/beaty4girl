@@ -36,7 +36,7 @@ async function postToSheet(sheet, items) {
   });
 }
 
-async function syncInventoryToSheet1() {
+async function syncBfgProductsToSheet() {
   const rawInv = JSON.parse(localStorage.getItem('bfg_inventory_v1') || '{}');
   const items = BFG_CATALOG
     .map(p => ({
@@ -47,13 +47,20 @@ async function syncInventoryToSheet1() {
     }))
     .filter(p => !/^BFG-/i.test(p.id) && !/^BFG-/i.test(p.name));
 
-  await postToSheet('Sheet1', items);
+  await postToSheet('Products', items);
 }
 
 async function syncUserToSheet(user) {
   if (!user) return;
   const phoneText = user.phone ? `'${String(user.phone).replace(/^'+/, '')}` : '';
-  await postToSheet('user', [
+  const allOrders = JSON.parse(localStorage.getItem('bfg_orders_v1') || '[]');
+  const purchaseHistory = (Array.isArray(allOrders) ? allOrders : [])
+    .filter(order => order.userEmail === user.email)
+    .flatMap(order => (Array.isArray(order.items) ? order.items : [])
+      .map(item => String(item.name || ''))
+      .filter(Boolean));
+
+  await postToSheet('Customer', [
     {
       userId: String(user.userId || user.id || ''),
       username: String(user.username || user.name || ''),
@@ -64,7 +71,8 @@ async function syncUserToSheet(user) {
       province: String(user.province || ''),
       postalCode: String(user.postalCode || ''),
       role: String(user.role || 'customer'),
-      lastLoginAt: new Date().toISOString()
+      lastLoginAt: new Date().toISOString(),
+      purchaseHistory: purchaseHistory.join('\n')
     }
   ]);
 }
@@ -73,11 +81,13 @@ async function completeOrderAndSync({ orderId, order, user, cartItems, shipping 
   const cleanOrderId = String(orderId || `ORD-${Date.now()}`).replace(/^BFG-/i, 'ORD-');
   const phoneText = shipping?.phone ? `'${String(shipping.phone).replace(/^'+/, '')}` : '';
   const items = Array.isArray(order?.items) ? order.items : (cartItems || []);
+  const itemNames = items.map(item => String(item.name || '')).filter(Boolean);
   const orderData = order || {};
 
   await Promise.all([
-    syncInventoryToSheet1(),
-    postToSheet('order', [
+    syncBfgProductsToSheet(),
+    syncUserToSheet(user),
+    postToSheet('Order Delivery', [
       {
         orderId: cleanOrderId,
         userId: String(user?.userId || user?.id || ''),
@@ -89,25 +99,14 @@ async function completeOrderAndSync({ orderId, order, user, cartItems, shipping 
         trackingNumber: String(shipping?.trackingNumber || orderData.trackingNumber || ''),
         paymentMethod: String(shipping?.paymentMethod || orderData.paymentMethod || ''),
         paymentStatus: String(orderData.paymentStatus || ''),
+        shippingStatus: String(orderData.shippingStatus || 'placed'),
+        shippedAt: String(orderData.shippedAt || ''),
+        deliveredAt: String(orderData.deliveredAt || ''),
         subtotal: Number(orderData.subtotal || 0),
         shippingFee: Number(orderData.shippingFee || 0),
         total: Number(orderData.total || 0),
-        items: JSON.stringify(items),
+        items: itemNames.join('\n'),
         createdAt: String(orderData.createdAt || new Date().toISOString())
-      }
-    ]),
-    postToSheet('shipment', [
-      {
-        orderId: cleanOrderId,
-        userId: String(user?.userId || user?.id || ''),
-        recipientName: String(shipping?.recipientName || user?.fullName || user?.name || ''),
-        phone: phoneText,
-        address: String(shipping?.address || user?.address || ''),
-        carrier: String(shipping?.carrier || 'Flash Express'),
-        trackingNumber: String(shipping?.trackingNumber || ''),
-        shippingStatus: 'placed',
-        shippedAt: '',
-        deliveredAt: ''
       }
     ])
   ]);
