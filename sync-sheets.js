@@ -36,11 +36,45 @@ async function postToSheet(sheet, items) {
   });
 }
 
+async function postSheetRequest(payload) {
+  const response = await fetch(BFG_EXEC_URL, {
+    method: 'POST',
+    mode: 'cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!response.ok || !result?.ok) {
+    throw new Error(result?.error || `Google Sheets request failed (${response.status})`);
+  }
+  return result;
+}
+
+async function syncProductsFromSheet() {
+  const response = await fetch(`${BFG_EXEC_URL}?sheet=Products`, { mode: 'cors' });
+  const result = await response.json();
+  if (!response.ok || !result?.ok || !Array.isArray(result.items)) {
+    throw new Error(result?.error || 'Unable to load shared product stock');
+  }
+
+  const inventory = JSON.parse(localStorage.getItem('bfg_inventory_v1') || '{}');
+  result.items.forEach(item => {
+    const product = BFG_CATALOG.find(entry => entry.id === String(item.id));
+    const stock = Number(item.stock);
+    if (product && Number.isInteger(stock) && stock >= 0) {
+      inventory[product.slug] = stock;
+    }
+  });
+  localStorage.setItem('bfg_inventory_v1', JSON.stringify(inventory));
+  window.dispatchEvent(new Event('bfg:inventory-updated'));
+}
+
 async function syncBfgProductsToSheet() {
   const rawInv = JSON.parse(localStorage.getItem('bfg_inventory_v1') || '{}');
   const items = BFG_CATALOG
     .map(p => ({
       id: p.id,
+      slug: p.slug,
       name: p.name,
       price: Number(p.price),
       stock: Math.max(0, Number(rawInv[p.slug] ?? 0))
@@ -78,36 +112,98 @@ async function syncUserToSheet(user) {
 }
 
 async function completeOrderAndSync({ orderId, order, user, cartItems, shipping }) {
-  const cleanOrderId = String(orderId || `ORD-${Date.now()}`).replace(/^BFG-/i, 'ORD-');
+  const cleanOrderId = String(orderId || `ORD-${Date.now()}`);
   const phoneText = shipping?.phone ? `'${String(shipping.phone).replace(/^'+/, '')}` : '';
   const items = Array.isArray(order?.items) ? order.items : (cartItems || []);
   const itemNames = items.map(item => String(item.name || '')).filter(Boolean);
   const orderData = order || {};
+  const products = (cartItems || []).map(item => {
+    const product = BFG_CATALOG.find(entry =>
+      entry.slug === item.productId || entry.id === item.productId || entry.name === item.name
+    );
+    if (!product) {
+      throw new Error(`Unknown product in order: ${item.name || item.productId || 'unknown'}`);
+    }
+    return {
+      id: product.id,
+      quantity: Number(item.quantity)
+    };
+  });
 
-  await Promise.all([
-    syncBfgProductsToSheet(),
-    syncUserToSheet(user),
-    postToSheet('Order Delivery', [
-      {
-        orderId: cleanOrderId,
-        userId: String(user?.userId || user?.id || ''),
-        userEmail: String(orderData.userEmail || user?.email || ''),
-        recipientName: String(shipping?.recipientName || orderData.recipientName || user?.fullName || user?.name || ''),
-        phone: phoneText,
-        address: String(shipping?.address || orderData.address || user?.address || ''),
-        carrier: String(shipping?.carrier || orderData.carrier?.name || orderData.carrier || ''),
-        trackingNumber: String(shipping?.trackingNumber || orderData.trackingNumber || ''),
-        paymentMethod: String(shipping?.paymentMethod || orderData.paymentMethod || ''),
-        paymentStatus: String(orderData.paymentStatus || ''),
-        shippingStatus: String(orderData.shippingStatus || 'placed'),
-        shippedAt: String(orderData.shippedAt || ''),
-        deliveredAt: String(orderData.deliveredAt || ''),
-        subtotal: Number(orderData.subtotal || 0),
-        shippingFee: Number(orderData.shippingFee || 0),
-        total: Number(orderData.total || 0),
-        items: itemNames.join('\n'),
-        createdAt: String(orderData.createdAt || new Date().toISOString())
-      }
-    ])
-  ]);
+  const result = await postSheetRequest({
+    action: 'placeOrder',
+    sheet: 'Order Delivery',
+    order: {
+      orderId: cleanOrderId,
+      userId: String(user?.userId || user?.id || ''),
+      userEmail: String(orderData.userEmail || user?.email || ''),
+      recipientName: String(shipping?.recipientName || orderData.recipientName || user?.fullName || user?.name || ''),
+      phone: phoneText,
+      address: String(shipping?.address || orderData.address || user?.address || ''),
+      carrier: String(shipping?.carrier || orderData.carrier?.name || orderData.carrier || ''),
+      trackingNumber: String(shipping?.trackingNumber || orderData.trackingNumber || ''),
+      paymentMethod: String(shipping?.paymentMethod || orderData.paymentMethod || ''),
+      paymentStatus: String(orderData.paymentStatus || ''),
+      shippingStatus: 'placed',
+      stockManaged: true,
+      stockRestored: false,
+      cancelled: false,
+      shippedAt: '',
+      deliveredAt: '',
+      subtotal: Number(orderData.subtotal || 0),
+      shippingFee: Number(orderData.shippingFee || 0),
+      total: Number(orderData.total || 0),
+      items: itemNames.join('\n'),
+      createdAt: String(orderData.createdAt || new Date().toISOString())
+    },
+    products
+  });
+
+  if (!Array.isArray(result.products)) {
+    throw new Error('Google Sheets did not return updated product stock');
+  }
+  const inventory = JSON.parse(localStorage.getItem('bfg_inventory_v1') || '{}');
+  result.products.forEach(item => {
+    const product = BFG_CATALOG.find(entry => entry.id === String(item.id));
+    const stock = Number(item.stock);
+    if (product && Number.isInteger(stock) && stock >= 0) {
+      inventory[product.slug] = stock;
+    }
+  });
+  localStorage.setItem('bfg_inventory_v1', JSON.stringify(inventory));
+  return result;
+}
+
+async function cancelOrderAndRestoreStock(order) {
+  const products = (order?.items || []).map(item => {
+    const product = BFG_CATALOG.find(entry =>
+      entry.slug === item.productId || entry.id === item.productId || entry.name === item.name
+    );
+    if (!product) {
+      throw new Error(`Unknown product in cancelled order: ${item.name || item.productId || 'unknown'}`);
+    }
+    return {
+      id: product.id,
+      quantity: Number(item.quantity)
+    };
+  });
+  const result = await postSheetRequest({
+    action: 'cancelOrder',
+    sheet: 'Order Delivery',
+    orderId: String(order?.orderId || ''),
+    products
+  });
+  if (!Array.isArray(result.products)) {
+    throw new Error('Google Sheets did not return updated product stock');
+  }
+  const inventory = JSON.parse(localStorage.getItem('bfg_inventory_v1') || '{}');
+  result.products.forEach(item => {
+    const product = BFG_CATALOG.find(entry => entry.id === String(item.id));
+    const stock = Number(item.stock);
+    if (product && Number.isInteger(stock) && stock >= 0) {
+      inventory[product.slug] = stock;
+    }
+  });
+  localStorage.setItem('bfg_inventory_v1', JSON.stringify(inventory));
+  return result;
 }

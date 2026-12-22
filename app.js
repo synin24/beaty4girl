@@ -1358,6 +1358,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     renderCatalog(activeCatalogCategory);
+    if (typeof syncProductsFromSheet === "function") {
+        syncProductsFromSheet().catch((error) => {
+            console.warn("Unable to load shared product stock:", error);
+        });
+    }
 });
 
 window.addEventListener("bfg:inventory-updated", () => {
@@ -2433,7 +2438,7 @@ window.addEventListener("bfg:inventory-updated", () => {
         return `${carrier.prefix}-${digits}`;
     }
 
-    function handleCheckoutSubmit(e) {
+    async function handleCheckoutSubmit(e) {
         e.preventDefault();
         showCheckoutError("");
         
@@ -2482,6 +2487,8 @@ window.addEventListener("bfg:inventory-updated", () => {
             profile.phone = phone;
             profile.address = address;
             writeJson(STORAGE_KEYS.USERS, users);
+            user.phone = phone;
+            user.address = address;
         }
 
         const carrier = CARRIERS[getSelectedCarrierId()] || CARRIERS.flash;
@@ -2489,9 +2496,12 @@ window.addEventListener("bfg:inventory-updated", () => {
         const shippingFee = calculateShippingFee(subtotal, carrier.id);
         const total = subtotal + shippingFee;
         const nowIso = new Date().toISOString();
+        const pendingOrderKey = "bfg_pending_order_id";
+        const pendingOrderId = sessionStorage.getItem(pendingOrderKey) || generateOrderId();
+        sessionStorage.setItem(pendingOrderKey, pendingOrderId);
 
         const newOrder = {
-            orderId: generateOrderId(),
+            orderId: pendingOrderId,
             trackingNumber: generateTrackingNumber(carrier),
             userEmail: user.email,
             recipientName,
@@ -2510,6 +2520,8 @@ window.addEventListener("bfg:inventory-updated", () => {
             statusIndex: 0,
             cancelled: false,
             stockDeducted: true,
+            stockManaged: true,
+            stockRestored: false,
             lastUpdatedAt: nowIso,
             events: []
         };
@@ -2522,36 +2534,14 @@ window.addEventListener("bfg:inventory-updated", () => {
             timestamp: nowIso
         });
 
-        const orders = readJson(STORAGE_KEYS.ORDERS, []);
-        orders.unshift(newOrder);
-        writeJson(STORAGE_KEYS.ORDERS, orders);
-
-        const inventory = getInventory();
-        cart.forEach((item) => {
-            inventory[item.productId] -= item.quantity;
-        });
-        writeJson(STORAGE_KEYS.INVENTORY, inventory);
-        window.dispatchEvent(new Event("bfg:inventory-updated"));
-
-        clearCart();
-        activeTrackingQuery = "";
-        const searchInput = document.getElementById("tracking-search-input");
-        if (searchInput) searchInput.value = "";
-        document.getElementById("tracking-clear-btn")?.classList.add("hidden");
-
-        closeModal("checkout-modal");
-        renderOrdersSection();
-        updateNavOrdersBadge();
-
-        if (paymentMethod === "promptpay") {
-            openQrPaymentModal(newOrder.orderId);
-            showToast(`Order ${newOrder.orderId} created! Scan PromptPay QR to pay.`, "info");
-        } else {
-            openReceiptModal(newOrder.orderId);
-            showToast(`Order ${newOrder.orderId} placed! Tracking: ${newOrder.trackingNumber}`, "success");
-        }
-        if (typeof completeOrderAndSync === "function") {
-            completeOrderAndSync({
+        const submitButton = document.querySelector('#checkout-form [type="submit"]');
+        if (submitButton?.disabled) return;
+        if (submitButton) submitButton.disabled = true;
+        try {
+            if (typeof completeOrderAndSync !== "function") {
+                throw new Error("Shared stock service is unavailable");
+            }
+            await completeOrderAndSync({
                 orderId: newOrder.orderId,
                 order: newOrder,
                 user,
@@ -2564,7 +2554,41 @@ window.addEventListener("bfg:inventory-updated", () => {
                     trackingNumber: newOrder.trackingNumber,
                     paymentMethod: newOrder.paymentMethod
                 }
-            }).catch((err) => console.warn("completeOrderAndSync error:", err));
+            });
+        } catch (error) {
+            console.error("Unable to place order:", error);
+            showCheckoutError(`We couldn't confirm order ${newOrder.orderId}. Check the Order Delivery sheet before retrying.`);
+            if (submitButton) submitButton.disabled = false;
+            return;
+        }
+
+        const orders = readJson(STORAGE_KEYS.ORDERS, []);
+        orders.unshift(newOrder);
+        writeJson(STORAGE_KEYS.ORDERS, orders);
+        sessionStorage.removeItem(pendingOrderKey);
+
+        window.dispatchEvent(new Event("bfg:inventory-updated"));
+        if (typeof syncUserToSheet === "function") {
+            syncUserToSheet(user).catch((error) => console.warn("Customer sync failed:", error));
+        }
+
+        clearCart();
+        activeTrackingQuery = "";
+        const searchInput = document.getElementById("tracking-search-input");
+        if (searchInput) searchInput.value = "";
+        document.getElementById("tracking-clear-btn")?.classList.add("hidden");
+
+        closeModal("checkout-modal");
+        if (submitButton) submitButton.disabled = false;
+        renderOrdersSection();
+        updateNavOrdersBadge();
+
+        if (paymentMethod === "promptpay") {
+            openQrPaymentModal(newOrder.orderId);
+            showToast(`Order ${newOrder.orderId} created! Scan PromptPay QR to pay.`, "info");
+        } else {
+            openReceiptModal(newOrder.orderId);
+            showToast(`Order ${newOrder.orderId} placed! Tracking: ${newOrder.trackingNumber}`, "success");
         }
     }
 
@@ -2578,10 +2602,35 @@ window.addEventListener("bfg:inventory-updated", () => {
         return new Date(createdAtMs + SHIPPING_SIMULATED_EVENT_OFFSETS_MS[stepIndex]).toISOString();
     }
 
-    function cancelOrder(orderId) {
+    async function cancelOrder(orderId) {
         const orders = getOrders();
         const order = orders.find((o) => o.orderId === orderId);
         if (!order || order.cancelled || order.statusIndex > 1) return;
+
+        if (order.stockManaged && !order.stockRestored) {
+            try {
+                if (typeof cancelOrderAndRestoreStock !== "function") {
+                    throw new Error("Shared stock service is unavailable");
+                }
+                await cancelOrderAndRestoreStock(order);
+                order.stockRestored = true;
+                window.dispatchEvent(new Event("bfg:inventory-updated"));
+            } catch (error) {
+                console.error("Unable to restore shared stock:", error);
+                showToast("The order could not be cancelled. Please try again.", "info");
+                return;
+            }
+        } else if (order.stockDeducted && !order.stockRestored) {
+            const inventory = getInventory();
+            order.items.forEach((item) => {
+                if (item.productId && Number.isInteger(inventory[item.productId])) {
+                    inventory[item.productId] += item.quantity;
+                }
+            });
+            writeJson(STORAGE_KEYS.INVENTORY, inventory);
+            order.stockRestored = true;
+            window.dispatchEvent(new Event("bfg:inventory-updated"));
+        }
 
         const nowIso = new Date().toISOString();
         order.cancelled = true;
@@ -2594,18 +2643,6 @@ window.addEventListener("bfg:inventory-updated", () => {
             detail: "Order cancelled prior to courier dispatch.",
             timestamp: nowIso
         });
-
-        if (order.stockDeducted && !order.stockRestored) {
-            const inventory = getInventory();
-            order.items.forEach((item) => {
-                if (item.productId && Number.isInteger(inventory[item.productId])) {
-                    inventory[item.productId] += item.quantity;
-                }
-            });
-            writeJson(STORAGE_KEYS.INVENTORY, inventory);
-            order.stockRestored = true;
-            window.dispatchEvent(new Event("bfg:inventory-updated"));
-        }
 
         writeJson(STORAGE_KEYS.ORDERS, orders);
         renderOrdersSection();
@@ -2796,7 +2833,14 @@ window.addEventListener("bfg:inventory-updated", () => {
             cancelBtn.type = "button";
             cancelBtn.className = "btn-danger-ghost btn-sm";
             cancelBtn.textContent = "Cancel Order";
-            cancelBtn.addEventListener("click", () => cancelOrder(order.orderId));
+            cancelBtn.addEventListener("click", async () => {
+                cancelBtn.disabled = true;
+                try {
+                    await cancelOrder(order.orderId);
+                } finally {
+                    cancelBtn.disabled = false;
+                }
+            });
             cardFooter.appendChild(cancelBtn);
         }
 
