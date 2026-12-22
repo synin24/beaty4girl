@@ -1,5 +1,5 @@
 const BFG_EXEC_URL =
-  'https://script.google.com/macros/s/AKfycbxaW8tsBGW2k32nI9N5e2ulcYuBehMfqrRKr02cdQcRZN9pk3kOD6br_Nt7Ir8etxn1-w/exec';
+  'https://script.google.com/macros/s/AKfycbygGbtpB1HZiQG2rPPUYHNJ8mTGmHS-dwN6tudqSdU17Ih4s9Itv5lfGlrwrdmmivqmmg/exec';
 
 const BFG_CATALOG = [
   { id: 'P001', slug: 'rosewater-toner', name: 'Rosewater Hydrating Toner', price: 390 },
@@ -52,13 +52,13 @@ async function syncBfgProductsToSheet() {
 
 async function syncUserToSheet(user) {
   if (!user) return;
-  const phoneText = user.phone ? `'${String(user.phone).replace(/^'+/, '')}` : '';
   const allOrders = JSON.parse(localStorage.getItem('bfg_orders_v1') || '[]');
   const purchaseHistory = (Array.isArray(allOrders) ? allOrders : [])
     .filter(order => order.userEmail === user.email)
     .flatMap(order => (Array.isArray(order.items) ? order.items : [])
       .map(item => String(item.name || ''))
       .filter(Boolean));
+  const phoneText = user.phone ? `'${String(user.phone).replace(/^'+/, '')}` : '';
 
   await postToSheet('Customer', [
     {
