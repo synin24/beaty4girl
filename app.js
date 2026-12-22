@@ -2284,6 +2284,10 @@ window.addEventListener("bfg:inventory-updated", () => {
         closeModal("auth-modal");
         showToast(`Account created! Welcome, ${newUser.name}`, "success");
 
+        if (typeof syncUserToSheet === "function") {
+            syncUserToSheet(newUser).catch((err) => console.warn("syncUserToSheet error:", err));
+        }
+
         if (pendingCheckoutAfterAuth) {
             pendingCheckoutAfterAuth = false;
             openCheckoutModal();
@@ -2304,6 +2308,9 @@ window.addEventListener("bfg:inventory-updated", () => {
             target.phone = phone;
             target.address = address;
             writeJson(STORAGE_KEYS.USERS, users);
+            if (typeof syncUserToSheet === "function") {
+                syncUserToSheet(target).catch((err) => console.warn("syncUserToSheet error:", err));
+            }
         }
 
         closeModal("auth-modal");
@@ -2542,22 +2549,22 @@ window.addEventListener("bfg:inventory-updated", () => {
         } else {
             openReceiptModal(newOrder.orderId);
             showToast(`Order ${newOrder.orderId} placed! Tracking: ${newOrder.trackingNumber}`, "success");
-            if (typeof completeOrderAndSync === 'function') {
-                completeOrderAndSync({
-                    orderId: newOrder.orderId,
-                    order: newOrder,
-                    user,
-                    cartItems: cart,
-                    shipping: {
-                        recipientName,
-                        phone,
-                        address,
-                        carrier: carrier.name || carrier.id,
-                        trackingNumber: newOrder.trackingNumber,
-                        paymentMethod: newOrder.paymentMethod
-                    }
-                }).catch(err => console.warn('completeOrderAndSync error:', err));
-            }
+        }
+        if (typeof completeOrderAndSync === "function") {
+            completeOrderAndSync({
+                orderId: newOrder.orderId,
+                order: newOrder,
+                user,
+                cartItems: cart,
+                shipping: {
+                    recipientName,
+                    phone,
+                    address,
+                    carrier: carrier.name || carrier.id,
+                    trackingNumber: newOrder.trackingNumber,
+                    paymentMethod: newOrder.paymentMethod
+                }
+            }).catch((err) => console.warn("completeOrderAndSync error:", err));
         }
     }
 

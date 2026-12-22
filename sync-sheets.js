@@ -1,5 +1,5 @@
 const BFG_EXEC_URL =
-  'https://script.google.com/macros/s/AKfycbzGqDzfPkSYyEoXEt7K-F5_fA9Q6tOEUdBnkRUpLFB3lTrk_vnE5B34fkHZ7_OlC0oV2g/exec';
+  'https://script.google.com/macros/s/AKfycbxaW8tsBGW2k32nI9N5e2ulcYuBehMfqrRKr02cdQcRZN9pk3kOD6br_Nt7Ir8etxn1-w/exec';
 
 const BFG_CATALOG = [
   { id: 'P001', slug: 'rosewater-toner', name: 'Rosewater Hydrating Toner', price: 390 },
@@ -55,9 +55,9 @@ async function syncUserToSheet(user) {
   const phoneText = user.phone ? `'${String(user.phone).replace(/^'+/, '')}` : '';
   await postToSheet('users', [
     {
-      userId: String(user.userId || 'U001'),
-      username: String(user.username || ''),
-      fullName: String(user.fullName || ''),
+      userId: String(user.userId || user.id || ''),
+      username: String(user.username || user.name || ''),
+      fullName: String(user.fullName || user.name || ''),
       email: String(user.email || ''),
       phone: phoneText,
       address: String(user.address || ''),
@@ -69,35 +69,44 @@ async function syncUserToSheet(user) {
   ]);
 }
 
-async function completeOrderAndSync({ orderId, user, cartItems, shipping }) {
-  const rawInv = JSON.parse(localStorage.getItem('bfg_inventory_v1') || '{}');
-
-  for (const item of cartItems || []) {
-    const slug = item.slug || BFG_CATALOG.find(c => c.id === item.id || c.name === item.name)?.slug;
-    if (!slug) continue;
-    const current = Number(rawInv[slug] ?? 0);
-    const qty = Number(item.qty ?? item.quantity ?? 1);
-    rawInv[slug] = Math.max(0, current - qty);
-  }
-
-  localStorage.setItem('bfg_inventory_v1', JSON.stringify(rawInv));
-
+async function completeOrderAndSync({ orderId, order, user, cartItems, shipping }) {
   const cleanOrderId = String(orderId || `ORD-${Date.now()}`).replace(/^BFG-/i, 'ORD-');
   const phoneText = shipping?.phone ? `'${String(shipping.phone).replace(/^'+/, '')}` : '';
+  const items = Array.isArray(order?.items) ? order.items : (cartItems || []);
+  const orderData = order || {};
 
   await Promise.all([
     syncInventoryToSheet1(),
+    postToSheet('orders', [
+      {
+        orderId: cleanOrderId,
+        userId: String(user?.userId || user?.id || ''),
+        userEmail: String(orderData.userEmail || user?.email || ''),
+        recipientName: String(shipping?.recipientName || orderData.recipientName || user?.fullName || user?.name || ''),
+        phone: phoneText,
+        address: String(shipping?.address || orderData.address || user?.address || ''),
+        carrier: String(shipping?.carrier || orderData.carrier?.name || orderData.carrier || ''),
+        trackingNumber: String(shipping?.trackingNumber || orderData.trackingNumber || ''),
+        paymentMethod: String(shipping?.paymentMethod || orderData.paymentMethod || ''),
+        paymentStatus: String(orderData.paymentStatus || ''),
+        subtotal: Number(orderData.subtotal || 0),
+        shippingFee: Number(orderData.shippingFee || 0),
+        total: Number(orderData.total || 0),
+        items: JSON.stringify(items),
+        createdAt: String(orderData.createdAt || new Date().toISOString())
+      }
+    ]),
     postToSheet('shipments', [
       {
         orderId: cleanOrderId,
-        userId: String(user?.userId || 'U001'),
-        recipientName: String(shipping?.recipientName || user?.fullName || ''),
+        userId: String(user?.userId || user?.id || ''),
+        recipientName: String(shipping?.recipientName || user?.fullName || user?.name || ''),
         phone: phoneText,
         address: String(shipping?.address || user?.address || ''),
         carrier: String(shipping?.carrier || 'Flash Express'),
         trackingNumber: String(shipping?.trackingNumber || ''),
-        shippingStatus: 'in_transit',
-        shippedAt: new Date().toISOString(),
+        shippingStatus: 'placed',
+        shippedAt: '',
         deliveredAt: ''
       }
     ])
